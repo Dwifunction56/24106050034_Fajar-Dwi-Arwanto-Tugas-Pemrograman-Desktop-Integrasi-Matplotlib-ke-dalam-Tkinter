@@ -121,10 +121,14 @@ class DataVisualizer:
     def _scroll_panel(self, event):
         # Hanya scroll kalau kursor ada di atas panel kontrol, dan bukan di
         # atas combobox (roda mouse di combobox dipakai untuk ganti pilihan)
-        widget = self.root.winfo_containing(event.x_root, event.y_root)
-        if widget is None or not str(widget).startswith(str(self.control_canvas)):
+        # PERBAIKAN: path widget dibaca langsung dari Tk. winfo_containing()
+        # gagal (KeyError: 'popdown') saat kursor ada di atas daftar dropdown
+        # combobox yang sedang terbuka, karena daftar itu bukan widget tkinter.
+        path = str(self.root.tk.call("winfo", "containing", "-displayof",
+                                     self.root._w, event.x_root, event.y_root))
+        if not path.startswith(str(self.control_canvas)):
             return
-        if widget.winfo_class() == "TCombobox":
+        if ".popdown" in path or self.root.tk.call("winfo", "class", path) == "TCombobox":
             return
         self.control_canvas.yview_scroll(int(-event.delta / 120), "units")
 
